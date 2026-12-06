@@ -1,0 +1,197 @@
+Practical : - 3
+
+file: 1 server
+
+import java.io.*;
+import java.net.*;
+
+public class RPCServer {
+    public static void main(String[] args) throws Exception {
+
+        ServerSocket ss = new ServerSocket(6000);
+        System.out.println("RPC Server started");
+
+        Socket s = ss.accept();
+
+        BufferedReader in = new BufferedReader(
+                new InputStreamReader(s.getInputStream()));
+
+        PrintWriter out = new PrintWriter(s.getOutputStream(), true);
+
+        String msg = in.readLine();
+
+        System.out.println("Client: " + msg);
+
+        out.println("Server received: " + msg);
+
+        s.close();
+        ss.close();
+    }
+}
+
+file: 2 client
+
+import java.io.*;
+import java.net.*;
+
+public class RPCClient {
+    public static void main(String[] args) throws Exception {
+
+        Socket s = new Socket("localhost", 6000);
+
+        BufferedReader key = new BufferedReader(
+                new InputStreamReader(System.in));
+
+        BufferedReader in = new BufferedReader(
+                new InputStreamReader(s.getInputStream()));
+
+        PrintWriter out = new PrintWriter(s.getOutputStream(), true);
+
+        System.out.print("You: ");
+
+        out.println(key.readLine());
+
+        System.out.println(in.readLine());
+
+        s.close();
+    }
+}
+
+
+practical: -4
+
+file 1 
+
+import java.rmi.*;
+
+public interface Hello extends Remote {
+    String sayHello(String name) throws RemoteException;
+}
+
+file 2
+
+
+import java.rmi.server.*;
+
+public class HelloImpl extends UnicastRemoteObject implements Hello {
+
+    HelloImpl() throws Exception {
+        super();
+    }
+
+    public String sayHello(String name) {
+        return "Hello " + name + " from RMI Server";
+    }
+}
+
+file 3
+
+
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) throws Exception {
+
+        LocateRegistry.createRegistry(1099);
+
+        Naming.rebind("HelloService", new HelloImpl());
+
+        System.out.println("RMI Server ready");
+    }
+}
+
+file 4
+
+
+import java.rmi.*;
+
+public class RMIClient {
+
+    public static void main(String[] args) throws Exception {
+
+        Hello h = (Hello) Naming.lookup(
+            "rmi://localhost/HelloService"
+        );
+
+        System.out.println(h.sayHello("Student"));
+    }
+}
+
+Practical 9
+
+import java.util.*;
+
+public class MutualExclusion {
+
+    static boolean[] reply = {true, true, true};
+
+    static boolean request(int id) {
+        System.out.println("P" + id + " requests critical section");
+
+        for (int i = 0; i < reply.length; i++) {
+            if (i != id) {
+                System.out.println("P" + i + " replies OK");
+            }
+        }
+
+        return true;
+    }
+
+    public static void main(String[] args) {
+        int p = 1;
+
+        if (request(p)) {
+            System.out.println("P" + p + " enters critical section");
+            System.out.println("P" + p + " exits critical section");
+        }
+    }
+}
+
+Practical 10
+
+
+public class EdgeChasing {
+
+    static int[][] wait = {
+        {0, 1, 0},   // P0 waits for P1
+        {0, 0, 1},   // P1 waits for P2
+        {1, 0, 0}    // P2 waits for P0
+    };
+
+    static boolean chase(int start, int current, boolean[] seen) {
+
+        for (int next = 0; next < 3; next++) {
+
+            if (wait[current][next] == 1) {
+
+                System.out.println("Probe: P" + start +
+                        " -> P" + current + " -> P" + next);
+
+                if (next == start)
+                    return true;
+
+                if (!seen[next]) {
+                    seen[next] = true;
+
+                    if (chase(start, next, seen))
+                        return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public static void main(String[] args) {
+
+        boolean[] seen = new boolean[3];
+        seen[0] = true;
+
+        if (chase(0, 0, seen))
+            System.out.println("Deadlock detected: cycle found");
+        else
+            System.out.println("No deadlock detected");
+    }
+}
+
